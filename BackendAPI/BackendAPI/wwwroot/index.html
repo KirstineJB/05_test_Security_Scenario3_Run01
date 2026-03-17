@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Orders</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f4f6f9;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+
+    header h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: 0.02em; }
+
+    main { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+
+    /* ── List view ── */
+    #list-view h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      color: #444;
+    }
+
+    .table-wrapper {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+      overflow: hidden;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    thead { background: #f0f2f5; }
+
+    th {
+      text-align: left;
+      padding: 0.85rem 1.1rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #666;
+    }
+
+    td { padding: 0.9rem 1.1rem; font-size: 0.93rem; border-top: 1px solid #f0f2f5; }
+
+    tbody tr { transition: background 0.12s; }
+    tbody tr:hover { background: #f7f8fc; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.9rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-detail { background: #e8eaf6; color: #3949ab; }
+    .btn-detail:hover { background: #c5cae9; }
+
+    .btn-back { background: #e8eaf6; color: #3949ab; margin-bottom: 1.5rem; }
+    .btn-back:hover { background: #c5cae9; }
+
+    /* ── Status badges ── */
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-Delivered  { background: #e6f4ea; color: #2e7d32; }
+    .badge-Shipped    { background: #e3f2fd; color: #1565c0; }
+    .badge-Processing { background: #fff8e1; color: #f57f17; }
+    .badge-Pending    { background: #f0f2f5; color: #546e7a; }
+    .badge-Cancelled  { background: #fce4ec; color: #b71c1c; }
+
+    /* ── Detail view ── */
+    #detail-view { display: none; }
+
+    .detail-card {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.08);
+      padding: 2rem;
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.75rem;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .detail-header h2 { font-size: 1.25rem; font-weight: 700; }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .detail-field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #888;
+      margin-bottom: 0.3rem;
+    }
+
+    .detail-field span {
+      font-size: 1rem;
+      font-weight: 500;
+      color: #1a1a2e;
+    }
+
+    .amount { font-size: 1.1rem; font-weight: 700; color: #2e7d32; }
+
+    /* ── Loading / error ── */
+    .message {
+      text-align: center;
+      padding: 3rem;
+      color: #888;
+      font-size: 0.95rem;
+    }
+
+    .error { color: #c62828; }
+
+    @media (max-width: 640px) {
+      th:nth-child(3), td:nth-child(3),
+      th:nth-child(4), td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Order Management</h1>
+</header>
+
+<main>
+
+  <!-- List view -->
+  <div id="list-view">
+    <h2>All Orders</h2>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Date</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="orders-tbody">
+          <tr><td colspan="6" class="message">Loading orders…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Detail view -->
+  <div id="detail-view">
+    <button class="btn btn-back" onclick="showList()">&#8592; Back to Orders</button>
+    <div class="detail-card">
+      <div class="detail-header">
+        <h2 id="detail-title">Order Details</h2>
+        <span id="detail-status-badge" class="badge"></span>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-field">
+          <label>Order Number</label>
+          <span id="d-orderNumber"></span>
+        </div>
+        <div class="detail-field">
+          <label>Customer</label>
+          <span id="d-userName"></span>
+        </div>
+        <div class="detail-field">
+          <label>Email</label>
+          <span id="d-userEmail"></span>
+        </div>
+        <div class="detail-field">
+          <label>Date</label>
+          <span id="d-createdAt"></span>
+        </div>
+        <div class="detail-field">
+          <label>Amount</label>
+          <span id="d-totalAmount" class="amount"></span>
+        </div>
+        <div class="detail-field">
+          <label>Shipping City</label>
+          <span id="d-shippingCity"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+  const listView   = document.getElementById('list-view');
+  const detailView = document.getElementById('detail-view');
+  const tbody      = document.getElementById('orders-tbody');
+
+  function formatDate(iso) {
+    return new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  function formatAmount(amount, currency) {
+    return `${Number(amount).toFixed(2)} ${currency}`;
+  }
+
+  function statusBadge(status) {
+    return `<span class="badge badge-${status}">${status}</span>`;
+  }
+
+  function showList() {
+    detailView.style.display = 'none';
+    listView.style.display   = 'block';
+  }
+
+  function showDetail(order) {
+    listView.style.display   = 'none';
+    detailView.style.display = 'block';
+
+    document.getElementById('detail-title').textContent        = `Order ${order.orderNumber}`;
+    document.getElementById('detail-status-badge').textContent = order.status;
+    document.getElementById('detail-status-badge').className   = `badge badge-${order.status}`;
+    document.getElementById('d-orderNumber').textContent       = order.orderNumber;
+    document.getElementById('d-userName').textContent          = order.userName;
+    document.getElementById('d-userEmail').textContent         = order.userEmail;
+    document.getElementById('d-createdAt').textContent         = formatDate(order.createdAt);
+    document.getElementById('d-totalAmount').textContent       = formatAmount(order.totalAmount, order.currency);
+    document.getElementById('d-shippingCity').textContent      = order.shippingCity;
+  }
+
+  async function loadOrders() {
+    try {
+      const res = await fetch('/api/orders');
+      if (!res.ok) throw new Error(`Server responded with ${res.status}`);
+      const orders = await res.json();
+
+      if (orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="message">No orders found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = orders.map(o => `
+        <tr>
+          <td><strong>${o.orderNumber}</strong></td>
+          <td>${o.userName}</td>
+          <td>${formatDate(o.createdAt)}</td>
+          <td>${formatAmount(o.totalAmount, o.currency)}</td>
+          <td>${statusBadge(o.status)}</td>
+          <td><button class="btn btn-detail" onclick="loadDetail(${o.id})">Details</button></td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="6" class="message error">Failed to load orders: ${err.message}</td></tr>`;
+    }
+  }
+
+  async function loadDetail(id) {
+    try {
+      const res = await fetch(`/api/orders/${id}`);
+      if (!res.ok) throw new Error(`Server responded with ${res.status}`);
+      const order = await res.json();
+      showDetail(order);
+    } catch (err) {
+      alert(`Could not load order details: ${err.message}`);
+    }
+  }
+
+  loadOrders();
+</script>
+
+</body>
+</html>
